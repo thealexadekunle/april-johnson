@@ -1,5 +1,5 @@
 const toggle=document.querySelector('.menu-toggle'),mobile=document.querySelector('.mobile-nav');
-const setMenu=open=>{if(!toggle)return;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close menu':'Open menu');mobile.classList.toggle('open',open);document.documentElement.classList.toggle('menu-open',open);if(open){const h=document.querySelector('.site-header');document.documentElement.style.setProperty('--hdr',(h?h.querySelector('.nav-row').offsetHeight:76)+'px');mobile.querySelector('.m-inner')?.scrollTo(0,0);}};
+const setMenu=open=>{if(!toggle)return;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close menu':'Open menu');mobile.classList.toggle('open',open);document.documentElement.classList.toggle('menu-open',open);if(open){const h=document.querySelector('.site-header');document.documentElement.style.setProperty('--hdr',(h?(h.querySelector('.nav-row').offsetHeight+((h.querySelector('.brokerbar')||{}).offsetHeight||0)):76)+'px');mobile.querySelector('.m-inner')?.scrollTo(0,0);}};
 if(toggle)toggle.addEventListener('click',()=>setMenu(toggle.getAttribute('aria-expanded')!=='true'));
 if(mobile)mobile.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
 addEventListener('resize',()=>{if(innerWidth>900)setMenu(false)});
@@ -38,7 +38,7 @@ if(planner)planner.addEventListener('submit',e=>{e.preventDefault();const values
  addEventListener('scroll',onScroll,{passive:true});onScroll();
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
  document.documentElement.classList.add('motion');
- const sel='.sec-head,.lead-c,.tile,.meet-copy>*,.meet-photo,.t-card,.steps article,.svc,.mil-box>*,.cm,.cs-form>*,.cs-photo,.work-inner>*,.faq-grid>div:first-child>*,.faq-list details,.f-grid>*,.page-body-grid .prose>*,.aside,.areas>*';
+ const sel='.sec-head,.lead-c,.tile,.meet-copy>*,.meet-photo,.t-card,.steps article,.svc,.mil-box>*,.cm,.cs-form>*,.cs-photo,.work-inner>*,.faq-grid>div:first-child>*,.faq-list details,.f-grid>*,.page-body-grid .prose>*,.aside,.areas>*,.lux-intro>*,.lux-meet-copy>*,.lux-meet figure,.lux-service-grid>*,.lux-split figure,.lux-split-copy>*,.lux-value>*>*,.lux-investor>*,.lux-review,.lux-reviews .sec-head,.lux-form,.lst-more,.trust-bar span,.page-photo,.mil-media,.mil-copy>*,.community-links a';
  const io=new IntersectionObserver(entries=>{for(const en of entries){if(!en.isIntersecting)continue;const el=en.target;io.unobserve(el);el.classList.add('in');
   el.addEventListener('transitionend',function done(ev){if(ev.target!==el||ev.propertyName!=='opacity')return;el.classList.remove('reveal','in');el.style.removeProperty('--d');el.removeEventListener('transitionend',done)});}},{rootMargin:'0px 0px -8% 0px',threshold:.12});
  const seen=new Set();
@@ -82,8 +82,9 @@ for(const list of document.querySelectorAll('.faq-list'))list.addEventListener('
  const card=x=>{const sold=x.status==='Sold';const ask='/contact/?intent=property&area='+encodeURIComponent(x.street+(x.place?', '+x.place:''))+'&message='+encodeURIComponent((sold?'I saw '+x.street+' recently sold and would like to talk about a similar home.':'I am interested in '+x.street+(x.mls?' (MLS '+x.mls+')':'')+'. Please send me more details.'));
   return '<article class="lst"><a class="lst-img" href="'+ask+'">'+(x.photo?'<img src="'+esc(x.photo)+'" alt="'+esc(x.street)+'" loading="'+(x.status==='Sold'?'lazy':'eager')+'" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<span class="lst-badge'+(sold?' sold':x.status!=='Active'?' pending':'')+'">'+esc(x.status)+'</span></a><div class="lst-body"><div class="lst-top"><strong class="lst-price">'+money(x.price)+'</strong>'+(sold&&x.date?'<span class="lst-date">'+date(x.date)+'</span>':'')+'</div><h3>'+esc(x.street)+'</h3><p class="lst-place">'+esc(x.place)+'</p><p class="lst-facts">'+esc([facts(x),x.type].filter(Boolean).join(' · '))+'</p>'+(x.office?'<p class="lst-office">Listing courtesy of '+esc(x.office)+'</p>':'')+'<div class="lst-foot"><span>'+(x.mls?'MLS# '+esc(x.mls):'')+'</span><a class="lst-ask" href="'+ask+'">'+(sold?'Talk to April':'Ask about this home')+'</a></div></div></article>'};
  fetch('/api/listings/').then(r=>r.json()).then(d=>{if(!d||!d.ok)return;
-  for(const b of blocks){const items=d[b.dataset.listings]||[];if(!items.length)continue;
+  for(const b of blocks){let items=d[b.dataset.listings]||[];if(b.dataset.listings==='sold'&&b.querySelector('.lst-more'))items=items.slice(0,6);if(!items.length)continue;
    b.querySelector('.lst-grid').innerHTML=items.map(card).join('');
+   const fallback=b.querySelector('.listing-fallback');if(fallback)fallback.hidden=true;
    const n=b.querySelector('.lst-note');if(n)n.textContent=(b.dataset.listings==='sold'?'Sold prices and details shown for transactions in which April Johnson represented the buyer or seller. ':'')+'Listing information comes from the MLS through Lofty and is deemed reliable but not guaranteed. Updated '+new Date(d.updated).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'.';
    b.hidden=false;
    if(b.dataset.listings==='active'){const g=b.querySelector('.lst-grid');const nav=document.createElement('div');nav.className='rail-nav';const ico=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -96,3 +97,41 @@ for(const list of document.querySelectorAll('.faq-list'))list.addEventListener('
 
 // Mobile menu groups: opening one closes the other.
 document.querySelectorAll('.m-group').forEach(g=>g.addEventListener('toggle',()=>{if(g.open)document.querySelectorAll('.m-group[open]').forEach(o=>{if(o!==g)o.open=false})}));
+
+// Progressively enhanced address-first valuation. All fields remain available without JS.
+for (const form of document.querySelectorAll('[data-address-first]')) {
+ const next = form.querySelector('.address-next');
+ const details = form.querySelector('.contact-step');
+ const address = form.querySelector('[name=area]');
+ details.hidden = true; next.hidden = false;
+ const advance = () => { if (!address.reportValidity()) return; details.hidden = false; next.hidden = true; details.querySelector('input').focus(); };
+ next.addEventListener('click', advance);
+ address.addEventListener('keydown', event => { if (event.key === 'Enter' && details.hidden) { event.preventDefault(); advance(); } });
+}
+
+// Decode each photo before fading it in; keep the overlay and copy stationary.
+(() => {
+ const root=document.querySelector('.lux-hero'); if(!root)return;
+ const slides=[...root.querySelectorAll('.lux-hero-slide')];
+ const dots=[...root.querySelectorAll('[data-hero-slide]')];
+ const pause=root.querySelector('.lux-slide-pause');
+ if(slides.length<2||!pause)return;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let current=0,paused=motion.matches,timer,request=0;
+ const ready=slides.map(img=>img.decode().then(()=>true).catch(()=>false));
+ const schedule=()=>{clearTimeout(timer);if(!paused&&!document.hidden)timer=setTimeout(()=>show((current+1)%slides.length),7000)};
+ const show=async index=>{const ticket=++request;clearTimeout(timer);if(!await ready[index]||ticket!==request){if(ticket===request)schedule();return;}current=index;slides.forEach((img,i)=>img.classList.toggle('is-active',i===index));dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===index)));schedule()};
+ const state=()=>{pause.textContent=paused?'Play':'Pause';pause.setAttribute('aria-label',paused?'Play slideshow':'Pause slideshow');schedule()};
+ dots.forEach((dot,i)=>dot.addEventListener('click',()=>show(i)));
+ pause.addEventListener('click',()=>{paused=!paused;state()});
+ motion.addEventListener('change',()=>{paused=motion.matches;state()});
+ document.addEventListener('visibilitychange',schedule);state();
+})();
+(() => {
+ const root=document.querySelector('.lux-reviews');if(!root)return;
+ const slides=[...root.querySelectorAll('.lux-review')];let current=0;
+ const show=index=>{current=(index+slides.length)%slides.length;slides.forEach((slide,i)=>slide.hidden=i!==current);root.querySelector('.lux-review-count').textContent=String(current+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0')};
+ root.querySelector('.lux-review-prev').addEventListener('click',()=>show(current-1));
+ root.querySelector('.lux-review-next').addEventListener('click',()=>show(current+1));
+ root.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();show(current+(event.key==='ArrowRight'?1:-1))}});
+})();

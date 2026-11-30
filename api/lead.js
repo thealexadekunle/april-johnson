@@ -53,6 +53,7 @@ function buildLead(f) {
     f.timeframe && `Timing: ${f.timeframe}`,
     f.message && `Message: ${f.message}`,
     f.page && `Sent from: ${f.page}`,
+    `Call/text consent: ${f.smsConsent ? 'Yes, checked on the website form' : 'Not given'}`,
   ].filter(Boolean).join('\n');
 
   const lead = {
@@ -61,7 +62,7 @@ function buildLead(f) {
     emails,
     phones,
     source: 'apriljsellshomes.com',
-    tagsAdd: ['Website', f.intent].filter(Boolean),
+    tagsAdd: ['Website', f.formType || 'Contact', f.intent, f.smsConsent && 'SMS Consent'].filter(Boolean),
     content: note,
     leadAlert: true,
   };
@@ -94,6 +95,7 @@ module.exports = async function handler(req, res) {
   if (clean(body.company, 200)) return res.status(200).json({ ok: true });
 
   const f = {
+    formType: ['Home Value', 'Investor List', 'Deal Analysis', 'Contact'].includes(body.formType) ? body.formType : 'Contact',
     name: clean(body.name, MAX.name),
     email: clean(body.email, MAX.contact),
     phone: clean(body.phone, MAX.short),
@@ -103,7 +105,10 @@ module.exports = async function handler(req, res) {
     timeframe: clean(body.timeframe, MAX.short),
     message: clean(body.message, MAX.message),
     page: clean(body.page, MAX.area),
+    smsConsent: body.smsConsent === 'yes',
   };
+  if (['Home Value', 'Deal Analysis'].includes(f.formType) && !f.area) return res.status(400).json({ ok: false, error: 'Please include the property address' });
+  if (f.email && !isEmail(f.email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email address' });
   if (!f.name) return res.status(400).json({ ok: false, error: 'Please include your name' });
   if (!f.email && !f.phone && !f.contact) return res.status(400).json({ ok: false, error: 'Please include a phone number or email' });
 

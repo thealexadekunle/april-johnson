@@ -1,8 +1,16 @@
 {
   "siteUrl": "https://apriljsellshomes.com",
-  "publicIndexing": false,
+  "publicIndexing": true,
   "contactEmail": "aprilj@1stclassre.com",
   "contactPhone": "(301) 787-9265",
   "propertySearchUrl": "https://apriljohnson1.1stclassrehomes.com/listing",
-  "leadEndpoint": ""
+  "leadEndpoint": "",
+  "brokerageName": "1st Class Real Estate Excellence",
+  "brokeragePhone": "(706) 237-8680",
+  "social": {
+    "Facebook": "https://www.facebook.com/april.l.johnsonrealtor/",
+    "Instagram": "https://www.instagram.com/april.l.johnsonrealtor",
+    "TikTok": "https://www.tiktok.com/@apriljsellshomes",
+    "LinkedIn": "https://www.linkedin.com/in/april-johnson-681a42302"
+  }
 }
